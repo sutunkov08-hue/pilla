@@ -94,11 +94,11 @@
   }
 
   // ====== Monkey model (per references) ======
-  // Green hunched body, NO legs, very long arms reaching the ground,
-  // big hands with long fingers, light face mask + belly patch.
+  // Small hunched green torso, NO legs. Very long arms splayed outward,
+  // hands with long fingers planted on the ground. Big head with light
+  // face mask, light belly patch, side ears.
   const GREEN      = 0x3f9e3f;
-  const GREEN_DARK = 0x2e7a2e;
-  const LIGHT      = 0xb8d8b0; // face / belly / palms
+  const LIGHT      = 0xb8d8b0;
   const DARK       = 0x14260f;
 
   const matBody  = new THREE.MeshLambertMaterial({ color: GREEN });
@@ -108,147 +108,135 @@
   const player = new THREE.Group();
   scene.add(player);
 
-  // --- torso: hunched, egg-shaped, leaning forward ---
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 18), matBody);
-  torso.scale.set(1, 1.25, 0.9);
-  torso.position.set(0, 1.15, 0.1);
-  torso.rotation.x = 0.35;           // hunch forward
+  // --- torso: small, hunched forward ---
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 18), matBody);
+  torso.scale.set(1, 1.15, 0.85);
+  torso.position.set(0, 1.0, 0.1);
+  torso.rotation.x = 0.45;
   torso.castShadow = true;
   player.add(torso);
 
-  // belly patch
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), matLight);
-  belly.scale.set(1, 1.25, 0.35);
-  belly.position.set(0, 1.05, 0.55);
-  belly.rotation.x = 0.35;
+  // belly patch (front)
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), matLight);
+  belly.scale.set(1, 1.2, 0.35);
+  belly.position.set(0, 0.95, 0.48);
+  belly.rotation.x = 0.45;
   player.add(belly);
 
-  // --- head: big, with light face mask ---
+  // --- head: big, sits forward on the hunched torso ---
   const head = new THREE.Group();
-  head.position.set(0, 1.95, 0.45);
+  head.position.set(0, 1.62, 0.5);
   player.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 16), matBody);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), matBody);
   skull.castShadow = true;
   head.add(skull);
 
-  const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), matLight);
+  const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 12), matLight);
   faceMask.scale.set(1, 0.95, 0.55);
-  faceMask.position.set(0, -0.02, 0.3);
+  faceMask.position.set(0, -0.02, 0.27);
   head.add(faceMask);
 
-  // eyes (big, dark)
-  const eyeGeo = new THREE.SphereGeometry(0.085, 10, 10);
-  const eyeL = new THREE.Mesh(eyeGeo, matDark); eyeL.position.set(-0.13, 0.08, 0.5); head.add(eyeL);
-  const eyeR = new THREE.Mesh(eyeGeo, matDark); eyeR.position.set( 0.13, 0.08, 0.5); head.add(eyeR);
+  const eyeGeo = new THREE.SphereGeometry(0.08, 10, 10);
+  const eyeL = new THREE.Mesh(eyeGeo, matDark); eyeL.position.set(-0.12, 0.07, 0.45); head.add(eyeL);
+  const eyeR = new THREE.Mesh(eyeGeo, matDark); eyeR.position.set( 0.12, 0.07, 0.45); head.add(eyeR);
 
-  // muzzle + nostrils + mouth
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), matLight);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), matLight);
   muzzle.scale.set(1.4, 0.75, 0.9);
-  muzzle.position.set(0, -0.12, 0.5);
+  muzzle.position.set(0, -0.11, 0.45);
   head.add(muzzle);
-  const nosGeo = new THREE.SphereGeometry(0.028, 6, 6);
-  const nosL = new THREE.Mesh(nosGeo, matDark); nosL.position.set(-0.055, -0.08, 0.62); head.add(nosL);
-  const nosR = new THREE.Mesh(nosGeo, matDark); nosR.position.set( 0.055, -0.08, 0.62); head.add(nosR);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.02), matDark);
-  mouth.position.set(0, -0.22, 0.6);
+  const nosGeo = new THREE.SphereGeometry(0.026, 6, 6);
+  const nosL = new THREE.Mesh(nosGeo, matDark); nosL.position.set(-0.05, -0.07, 0.56); head.add(nosL);
+  const nosR = new THREE.Mesh(nosGeo, matDark); nosR.position.set( 0.05, -0.07, 0.56); head.add(nosR);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.02), matDark);
+  mouth.position.set(0, -0.2, 0.54);
   head.add(mouth);
 
-  // ears (side discs with light inner)
-  const earGeo = new THREE.SphereGeometry(0.14, 10, 10);
-  const earL = new THREE.Mesh(earGeo, matBody); earL.scale.set(0.45, 1, 1); earL.position.set(-0.44, 0.05, 0); head.add(earL);
-  const earR = new THREE.Mesh(earGeo, matBody); earR.scale.set(0.45, 1, 1); earR.position.set( 0.44, 0.05, 0); head.add(earR);
-  const earInGeo = new THREE.SphereGeometry(0.08, 8, 8);
-  const earInL = new THREE.Mesh(earInGeo, matLight); earInL.position.set(-0.48, 0.05, 0.03); head.add(earInL);
-  const earInR = new THREE.Mesh(earInGeo, matLight); earInR.position.set( 0.48, 0.05, 0.03); head.add(earInR);
+  // ears
+  const earGeo = new THREE.SphereGeometry(0.13, 10, 10);
+  const earL = new THREE.Mesh(earGeo, matBody); earL.scale.set(0.45, 1, 1); earL.position.set(-0.4, 0.04, 0); head.add(earL);
+  const earR = new THREE.Mesh(earGeo, matBody); earR.scale.set(0.45, 1, 1); earR.position.set( 0.4, 0.04, 0); head.add(earR);
+  const earInGeo = new THREE.SphereGeometry(0.075, 8, 8);
+  const earInL = new THREE.Mesh(earInGeo, matLight); earInL.position.set(-0.44, 0.04, 0.03); head.add(earInL);
+  const earInR = new THREE.Mesh(earInGeo, matLight); earInR.position.set( 0.44, 0.04, 0.03); head.add(earInR);
 
-  // --- arms: VERY long, reach the ground; big hands with fingers ---
-  // Each arm is a group pivoting at the shoulder.
+  // --- arms: LONG, splayed outward, hands planted on the ground ---
+  const ARM_REST_Z = 0.5;   // outward splay
+  const ARM_REST_X = -0.15; // slight forward reach
+
   function makeArm(side) { // side: -1 left, +1 right
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.6, 1.5, 0.15);
+    shoulder.position.set(side * 0.45, 1.3, 0.15);
     player.add(shoulder);
 
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 8), matBody);
-    upper.position.y = -0.42;
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.7, 8), matBody);
+    upper.position.y = -0.35;
     upper.castShadow = true;
     shoulder.add(upper);
 
     const elbow = new THREE.Group();
-    elbow.position.y = -0.85;
+    elbow.position.y = -0.7;
+    elbow.rotation.x = 0.25; // slight bend
     shoulder.add(elbow);
 
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.8, 8), matBody);
-    fore.position.y = -0.4;
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.65, 8), matBody);
+    fore.position.y = -0.325;
     fore.castShadow = true;
     elbow.add(fore);
 
     const wrist = new THREE.Group();
-    wrist.position.y = -0.8;
+    wrist.position.y = -0.65;
     elbow.add(wrist);
 
     // palm
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), matBody);
-    palm.scale.set(1.2, 0.7, 1);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), matBody);
+    palm.scale.set(1.25, 0.65, 1.1);
     wrist.add(palm);
-    // light palm underside
-    const palmLight = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), matLight);
-    palmLight.scale.set(1.1, 0.4, 0.9);
-    palmLight.position.y = -0.06;
+    const palmLight = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), matLight);
+    palmLight.scale.set(1.15, 0.35, 1);
+    palmLight.position.y = -0.07;
     wrist.add(palmLight);
 
-    // long fingers
+    // long fingers: connected to the palm, lying forward on the ground
     for (let f = 0; f < 4; f++) {
-      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.3, 6), matBody);
-      finger.position.set((f - 1.5) * 0.07, -0.22, 0.02);
-      finger.rotation.x = 0.25;
-      wrist.add(finger);
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), matLight);
-      tip.position.set((f - 1.5) * 0.07, -0.37, 0.06);
-      wrist.add(tip);
+      const fg = new THREE.Group();
+      fg.position.set((f - 1.5) * 0.075, -0.06, 0.06);
+      fg.rotation.x = -1.35;
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.28, 6), matBody);
+      finger.position.y = -0.14;
+      fg.add(finger);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), matLight);
+      tip.position.y = -0.29;
+      fg.add(tip);
+      wrist.add(fg);
     }
     // thumb
-    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.22, 6), matBody);
-    thumb.position.set(side * -0.14, -0.12, 0.06);
-    thumb.rotation.z = side * 0.9;
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.024, 0.24, 6), matBody);
+    thumb.position.set(side * -0.15, -0.1, 0.08);
+    thumb.rotation.z = side * 1.0;
     wrist.add(thumb);
 
-    return { shoulder, elbow, wrist };
+    shoulder.rotation.z = side * ARM_REST_Z; // splay outward
+    shoulder.rotation.x = ARM_REST_X;
+
+    return { shoulder, elbow, wrist, side };
   }
   const armL = makeArm(-1);
   const armR = makeArm(1);
 
-  // rest pose: arms down, hands on the ground supporting the body
-  function poseArms(t, pushL, pushR) {
-    // t: walk cycle phase; pushL/pushR: 0..1 push progress
-    const baseAngle = 0.15; // slight forward lean of shoulders
-    // LEFT
-    armL.shoulder.rotation.x = baseAngle + Math.sin(t) * 0.05 - pushL * 1.1;
-    armL.elbow.rotation.x = 0.1 + pushL * 0.5;
-    // RIGHT
-    armR.shoulder.rotation.x = baseAngle - Math.sin(t) * 0.05 - pushR * 1.1;
-    armR.elbow.rotation.x = 0.1 + pushR * 0.5;
-    // splay outward a bit
-    armL.shoulder.rotation.z = 0.25;
-    armR.shoulder.rotation.z = -0.25;
-  }
-
   // ====== Physics state ======
   const P = {
     pos: new THREE.Vector3(0, 0, 0),
-    yaw: 0,                 // facing direction
-    vel: new THREE.Vector3(), // horizontal velocity
-    pushL: 0,               // push animation progress 0..1
-    pushR: 0,
-    pushLActive: false,
-    pushRActive: false,
+    yaw: 0,
+    vel: new THREE.Vector3(),
+    pushL: 0, pushR: 0,          // push progress 0..1 (0 = inactive)
+    pushLActive: false, pushRActive: false,
     bob: 0,
   };
 
-  const PUSH_IMPULSE = 5.2;   // forward impulse per hand push
-  const PUSH_TIME = 0.32;     // seconds per push animation
-  const FRICTION = 2.2;       // ground friction (1/s)
-  const TURN_RATE = 2.4;      // rad/s from mouse
+  const PUSH_IMPULSE = 5.2;
+  const PUSH_TIME = 0.34;
+  const FRICTION = 2.2;
 
   // ====== Input ======
   const keys = {};
@@ -261,9 +249,7 @@
   addEventListener('keyup', e => { keys[e.code] = false; });
 
   let steering = 0;
-  addEventListener('mousemove', e => {
-    steering += e.movementX * 0.0022;
-  });
+  addEventListener('mousemove', e => { steering += e.movementX * 0.0022; });
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth/innerHeight;
@@ -271,12 +257,10 @@
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  // apply one hand push impulse
-  function applyPush(side) { // side: -1 left, +1 right
+  function applyPush(side) {
     const fwd = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
     P.vel.addScaledVector(fwd, PUSH_IMPULSE);
-    // slight counter-yaw: left hand push turns a touch right and vice versa
-    P.yaw -= side * 0.06;
+    P.yaw -= side * 0.05; // slight counter-yaw per hand
     P.bob = 1;
   }
 
@@ -285,36 +269,49 @@
   const speedEl = document.getElementById('speed');
   let camYaw = 0;
 
+  // push pose: arm reaches forward then pushes back;
+  // p in 0..1 -> shoulder rotation.x from forward(-) to back(+)
+  function pushCurve(p) { return -0.75 * Math.cos(p * Math.PI); }
+
+  function poseArm(arm, pushP, phase) {
+    let rx = ARM_REST_X + Math.sin(phase) * 0.04;
+    if (pushP > 0) rx = ARM_REST_X + pushCurve(pushP);
+    arm.shoulder.rotation.x = rx;
+    arm.shoulder.rotation.z = arm.side * ARM_REST_Z;
+    arm.elbow.rotation.x = 0.25 + (pushP > 0 ? 0.35 * Math.sin(pushP * Math.PI) : 0);
+  }
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
 
     // --- steering with mouse ---
     P.yaw += steering;
-    steering *= Math.max(0, 1 - dt * 12); // decay
+    steering *= Math.max(0, 1 - dt * 12);
 
     // --- push animations ---
     if (P.pushLActive) {
+      const prev = P.pushL;
       P.pushL += dt / PUSH_TIME;
-      if (P.pushL >= 0.45 && P.pushL - dt/PUSH_TIME < 0.45) applyPush(-1);
+      if (prev < 0.55 && P.pushL >= 0.55) applyPush(-1);
       if (P.pushL >= 1) { P.pushLActive = false; P.pushL = 0; }
     }
     if (P.pushRActive) {
+      const prev = P.pushR;
       P.pushR += dt / PUSH_TIME;
-      if (P.pushR >= 0.45 && P.pushR - dt/PUSH_TIME < 0.45) applyPush(1);
+      if (prev < 0.55 && P.pushR >= 0.55) applyPush(1);
       if (P.pushR >= 1) { P.pushRActive = false; P.pushR = 0; }
     }
 
     // --- physics: friction ---
-    const speed = P.vel.length();
-    if (speed > 0.001) {
+    if (P.vel.length() > 0.001) {
       P.vel.multiplyScalar(Math.max(0, 1 - FRICTION * dt));
     } else {
       P.vel.set(0,0,0);
     }
     P.pos.addScaledVector(P.vel, dt);
 
-    // bounds
     const d = Math.hypot(P.pos.x, P.pos.z);
     if (d > 50) { P.pos.x *= 50/d; P.pos.z *= 50/d; }
 
@@ -322,26 +319,25 @@
     player.position.copy(P.pos);
     player.rotation.y = P.yaw;
 
-    // body bob while moving
+    const speedN = Math.min(P.vel.length() / PUSH_IMPULSE, 1);
     P.bob = Math.max(0, P.bob - dt * 4);
-    const moveBob = Math.min(speed / PUSH_IMPULSE, 1) * Math.sin(clock.elapsedTime * 10) * 0.04;
-    player.position.y = P.bob * 0.12 + moveBob;
-    // lean into movement
-    player.rotation.x = -Math.min(speed / PUSH_IMPULSE, 1) * 0.12;
+    player.position.y = P.bob * 0.1 + speedN * Math.sin(t * 12) * 0.03;
+    player.rotation.x = speedN * 0.15; // lean forward into movement
 
-    // arms: idle support + push animation
-    poseArms(clock.elapsedTime * 3, P.pushLActive ? P.pushL : 0, P.pushRActive ? P.pushR : 0);
+    // arms
+    poseArm(armL, P.pushLActive ? P.pushL : 0, t * 3);
+    poseArm(armR, P.pushRActive ? P.pushR : 0, t * 3 + Math.PI);
 
-    // head slight look into turn
+    // head looks into the turn
     head.rotation.y = steering * 2;
 
     // --- camera: third person behind ---
     camYaw += (P.yaw - camYaw) * Math.min(1, dt * 4);
-    const camDist = 5.5, camHeight = 3.2;
+    const camDist = 5.5, camHeight = 3.0;
     const cx = P.pos.x - Math.sin(camYaw) * camDist;
     const cz = P.pos.z - Math.cos(camYaw) * camDist;
     camera.position.lerp(new THREE.Vector3(cx, camHeight, cz), Math.min(1, dt * 5));
-    camera.lookAt(P.pos.x, 1.2, P.pos.z);
+    camera.lookAt(P.pos.x, 1.1, P.pos.z);
 
     speedEl.textContent = 'speed: ' + P.vel.length().toFixed(1);
     renderer.render(scene, camera);
