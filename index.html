@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pilla — Monkey Swing</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #1a2a1a; font-family: monospace; }
+    #info {
+      position: absolute; top: 10px; left: 10px; color: #9f9;
+      background: rgba(0,0,0,0.6); padding: 10px; border-radius: 6px;
+      font-size: 13px; line-height: 1.6; pointer-events: none; z-index: 10;
+    }
+    #info b { color: #cfc; }
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; width: 20px; height: 20px;
+      transform: translate(-50%,-50%); pointer-events: none; z-index: 5;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.7);
+    }
+    #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+    #crosshair::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <b>PILLA</b> — monkey swing<br>
+    <b>Mouse</b> — обзор<br>
+    <b>Q / E</b> — поворот влево/вправо<br>
+    <b>W / S</b> — вперёд / назад<br>
+    <b>Space</b> — хватиться за лиану<br>
+    <b>Shift</b> — отпустить
+  </div>
+  <div id="crosshair"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  // ====== Scene setup ======
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2a4a2a);
+  scene.fog = new THREE.Fog(0x2a4a2a, 20, 80);
+
+  const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 200);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  // ====== Lights ======
+  const hemi = new THREE.HemisphereLight(0xaaccff, 0x334422, 0.9);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2cc, 1.2);
+  sun.position.set(30, 50, 20);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
+  sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+  scene.add(sun);
+
+  // ====== Ground ======
+  const groundGeo = new THREE.PlaneGeometry(200, 200, 32, 32);
+  const groundMat = new THREE.MeshLambertMaterial({ color: 0x3a5a2a });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // ====== Trees ======
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5a4a2a });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x2a6a2a });
+  const leafMat2 = new THREE.MeshLambertMaterial({ color: 0x3a7a3a });
+
+  function makeTree(x, z, h) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, h, 8), trunkMat);
+    trunk.position.y = h/2;
+    trunk.castShadow = true;
+    g.add(trunk);
+    // canopy blobs
+    for (let i = 0; i < 5; i++) {
+      const r = 1.5 + Math.random()*1.5;
+      const leaf = new THREE.Mesh(
+        new THREE.SphereGeometry(r, 8, 8),
+        Math.random() > 0.5 ? leafMat : leafMat2
+      );
+      leaf.position.set(
+        (Math.random()-0.5)*3,
+        h + (Math.random()-0.5)*2,
+        (Math.random()-0.5)*3
+      );
+      leaf.castShadow = true;
+      g.add(leaf);
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+
+  const treePositions = [];
+  for (let i = 0; i < 25; i++) {
+    const angle = (i / 25) * Math.PI * 2;
+    const dist = 12 + Math.random()*25;
+    const x = Math.cos(angle) * dist;
+    const z = Math.sin(angle) * dist;
+    treePositions.push({ x, z });
+    makeTree(x, z, 6 + Math.random()*6);
+  }
+
+  // ====== Vines (swing points) ======
+  const vineMat = new THREE.MeshLambertMaterial({ color: 0x4a7a3a });
+  const vines = [];
+  const vineGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
+
+  function makeVine(x, z, topY, length) {
+    const vine = new THREE.Mesh(vineGeo, vineMat);
+    vine.scale.y = length;
+    vine.position.set(x, topY - length/2, z);
+    scene.add(vine);
+    // leaf at the end
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.25, 6, 6), leafMat);
+    leaf.position.set(x, topY - length, z);
+    scene.add(leaf);
+    vines.push({ x, y: topY - length, z, mesh: vine, leaf });
+  }
+
+  // vines hanging from random trees + some standalone
+  for (let i = 0; i < 15; i++) {
+    const t = treePositions[Math.floor(Math.random()*treePositions.length)];
+    const ox = (Math.random()-0.5)*4;
+    const oz = (Math.random()-0.5)*4;
+    makeVine(t.x + ox, t.z + oz, 8 + Math.random()*4, 3 + Math.random()*4);
+  }
+  // a few vines in the open
+  for (let i = 0; i < 8; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 5 + Math.random()*15;
+    makeVine(Math.cos(angle)*dist, Math.sin(angle)*dist, 10, 5 + Math.random()*3);
+  }
+
+  // ====== Player: green monkey, no legs, long arms ======
+  const player = new THREE.Group();
+  const GREEN = 0x3a9a3a;
+  const GREEN_DARK = 0x2a7a2a;
+  const BELLY = 0x9acd9a;
+  const FACE = 0xc8e6c8;
+
+  const bodyMat = new THREE.MeshLambertMaterial({ color: GREEN });
+  const bellyMat = new THREE.MeshLambertMaterial({ color: BELLY });
+  const faceMat = new THREE.MeshLambertMaterial({ color: FACE });
+  const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a3a1a });
+
+  // torso (egg-shaped, wider at bottom)
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), bodyMat);
+  torso.scale.set(1, 1.3, 0.85);
+  torso.position.y = 1.1;
+  torso.castShadow = true;
+  player.add(torso);
+
+  // belly patch
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), bellyMat);
+  belly.scale.set(1, 1.2, 0.4);
+  belly.position.set(0, 1.0, 0.42);
+  player.add(belly);
+
+  // head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), bodyMat);
+  head.position.y = 2.05;
+  head.castShadow = true;
+  player.add(head);
+
+  // face mask
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), faceMat);
+  face.scale.set(1, 0.9, 0.5);
+  face.position.set(0, 2.0, 0.32);
+  player.add(face);
+
+  // eyes
+  const eyeGeo = new THREE.SphereGeometry(0.07, 8, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, darkMat);
+  eyeL.position.set(-0.12, 2.12, 0.5);
+  player.add(eyeL);
+  const eyeR = new THREE.Mesh(eyeGeo, darkMat);
+  eyeR.position.set(0.12, 2.12, 0.5);
+  player.add(eyeR);
+
+  // muzzle
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), faceMat);
+  muzzle.scale.set(1.3, 0.7, 0.8);
+  muzzle.position.set(0, 1.92, 0.52);
+  player.add(muzzle);
+  // nostrils
+  const nostrilGeo = new THREE.SphereGeometry(0.025, 6, 6);
+  const nostrilL = new THREE.Mesh(nostrilGeo, darkMat);
+  nostrilL.position.set(-0.05, 1.95, 0.6);
+  player.add(nostrilL);
+  const nostrilR = new THREE.Mesh(nostrilGeo, darkMat);
+  nostrilR.position.set(0.05, 1.95, 0.6);
+  player.add(nostrilR);
+  // mouth
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.02), darkMat);
+  mouth.position.set(0, 1.85, 0.58);
+  player.add(mouth);
+
+  // ears
+  const earGeo = new THREE.SphereGeometry(0.12, 8, 8);
+  const earL = new THREE.Mesh(earGeo, bodyMat);
+  earL.scale.set(0.5, 1, 1);
+  earL.position.set(-0.42, 2.08, 0);
+  player.add(earL);
+  const earR = new THREE.Mesh(earGeo, bodyMat);
+  earR.scale.set(0.5, 1, 1);
+  earR.position.set(0.42, 2.08, 0);
+  player.add(earR);
+  const earInnerGeo = new THREE.SphereGeometry(0.07, 6, 6);
+  const earInnerL = new THREE.Mesh(earInnerGeo, faceMat);
+  earInnerL.position.set(-0.46, 2.08, 0.02);
+  player.add(earInnerL);
+  const earInnerR = new THREE.Mesh(earInnerGeo, faceMat);
+  earInnerR.position.set(0.46, 2.08, 0.02);
+  player.add(earInnerR);
+
+  // arms — long, no legs
+  function makeArm(side) {
+    const armGroup = new THREE.Group();
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.7, 8), bodyMat);
+    upper.position.y = -0.35;
+    upper.castShadow = true;
+    armGroup.add(upper);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.65, 8), bodyMat);
+    fore.position.y = -1.0;
+    fore.castShadow = true;
+    armGroup.add(fore);
+    // hand
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), bodyMat);
+    hand.position.y = -1.38;
+    armGroup.add(hand);
+    // fingers
+    for (let f = 0; f < 3; f++) {
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.16, 5), bodyMat);
+      finger.position.set((f-1)*0.06, -1.5, 0.02);
+      armGroup.add(finger);
+    }
+    armGroup.position.set(side * 0.55, 1.55, 0);
+    armGroup.rotation.z = side * 0.35;
+    player.add(armGroup);
+    return armGroup;
+  }
+  const armL = makeArm(-1);
+  const armR = makeArm(1);
+
+  scene.add(player);
+
+  // ====== Player state ======
+  const playerState = {
+    pos: new THREE.Vector3(0, 0, 0),
+    yaw: 0,          // character facing
+    vel: new THREE.Vector3(),
+    onVine: null,    // currently grabbed vine
+    swingAngle: 0,
+    swingVel: 0,
+  };
+
+  // camera orbit offsets (mouse look)
+  const camState = { yawOffset: 0, pitch: 0.35, dist: 6 };
+
+  // ====== Input ======
+  const keys = {};
+  addEventListener('keydown', e => { keys[e.code] = true; });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+
+  let mouseDown = false;
+  addEventListener('mousedown', () => { mouseDown = true; });
+  addEventListener('mouseup', () => { mouseDown = false; });
+  addEventListener('mousemove', e => {
+    if (mouseDown) {
+      camState.yawOffset -= e.movementX * 0.005;
+      camState.pitch = Math.max(-0.3, Math.min(1.2, camState.pitch + e.movementY * 0.005));
+    }
+  });
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  // ====== Vine grabbing ======
+  function tryGrabVine() {
+    if (playerState.onVine) return;
+    let best = null, bestDist = 3.5;
+    for (const v of vines) {
+      const d = playerState.pos.distanceTo(new THREE.Vector3(v.x, v.y + 1.5, v.z));
+      if (d < bestDist) { bestDist = d; best = v; }
+    }
+    if (best) {
+      playerState.onVine = best;
+      playerState.pos.x = best.x;
+      playerState.pos.z = best.z;
+      playerState.swingAngle = 0;
+      playerState.swingVel = 0;
+    }
+  }
+  function releaseVine() {
+    if (!playerState.onVine) return;
+    // fling forward
+    const fwd = new THREE.Vector3(Math.sin(playerState.yaw), 0, Math.cos(playerState.yaw));
+    playerState.vel.copy(fwd.multiplyScalar(6));
+    playerState.vel.y = 4;
+    playerState.onVine = null;
+  }
+
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') tryGrabVine();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') releaseVine();
+  });
+
+  // ====== Animation loop ======
+  const clock = new THREE.Clock();
+  let walkPhase = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    // --- turning Q/E ---
+    const turnSpeed = 2.2;
+    if (keys['KeyQ']) playerState.yaw += turnSpeed * dt;
+    if (keys['KeyE']) playerState.yaw -= turnSpeed * dt;
+
+    // --- movement W/S ---
+    const moveSpeed = 5;
+    const fwd = new THREE.Vector3(Math.sin(playerState.yaw), 0, Math.cos(playerState.yaw));
+    let moving = false;
+    if (!playerState.onVine) {
+      if (keys['KeyW']) { playerState.vel.addScaledVector(fwd, moveSpeed * dt * 4); moving = true; }
+      if (keys['KeyS']) { playerState.vel.addScaledVector(fwd, -moveSpeed * dt * 4); moving = true; }
+    }
+
+    // --- physics ---
+    if (playerState.onVine) {
+      // pendulum swing
+      const v = playerState.onVine;
+      playerState.swingVel += -9.8 * Math.sin(playerState.swingAngle) * dt * 1.5;
+      playerState.swingVel *= 0.99;
+      playerState.swingAngle += playerState.swingVel * dt;
+      // pump with W/S
+      if (keys['KeyW']) playerState.swingVel += 2 * dt;
+      if (keys['KeyS']) playerState.swingVel -= 2 * dt;
+      const r = 2.2;
+      playerState.pos.x = v.x + Math.sin(playerState.swingAngle) * r * Math.sin(playerState.yaw);
+      playerState.pos.z = v.z + Math.sin(playerState.swingAngle) * r * Math.cos(playerState.yaw);
+      playerState.pos.y = v.y + 1.5 - Math.cos(playerState.swingAngle) * r + 1.5;
+      playerState.vel.set(0,0,0);
+    } else {
+      // gravity + damping
+      playerState.vel.y -= 9.8 * dt;
+      playerState.vel.multiplyScalar(0.98);
+      playerState.pos.addScaledVector(playerState.vel, dt);
+      if (playerState.pos.y < 0) {
+        playerState.pos.y = 0;
+        playerState.vel.y = 0;
+      }
+      // keep in bounds
+      const dist = Math.hypot(playerState.pos.x, playerState.pos.z);
+      if (dist > 45) {
+        playerState.pos.x *= 45/dist;
+        playerState.pos.z *= 45/dist;
+      }
+    }
+
+    // --- apply to mesh ---
+    player.position.copy(playerState.pos);
+    player.rotation.y = playerState.yaw;
+
+    // --- arm animation ---
+    walkPhase += dt * (moving ? 8 : 2);
+    const swing = moving ? Math.sin(walkPhase) * 0.5 : Math.sin(walkPhase*0.5) * 0.08;
+    if (playerState.onVine) {
+      // both arms up grabbing
+      armL.rotation.x = -2.6;
+      armR.rotation.x = -2.6;
+    } else {
+      armL.rotation.x = swing;
+      armR.rotation.x = -swing;
+    }
+    // slight body bob
+    player.position.y += moving ? Math.abs(Math.sin(walkPhase)) * 0.06 : 0;
+
+    // --- camera ---
+    const camYaw = playerState.yaw + camState.yawOffset;
+    const camDist = camState.dist;
+    const cx = playerState.pos.x - Math.sin(camYaw) * camDist * Math.cos(camState.pitch);
+    const cz = playerState.pos.z - Math.cos(camYaw) * camDist * Math.cos(camState.pitch);
+    const cy = playerState.pos.y + 1.5 + camDist * Math.sin(camState.pitch);
+    camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.15);
+    camera.lookAt(playerState.pos.x, playerState.pos.y + 1.5, playerState.pos.z);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+  </script>
+</body>
+</html>
